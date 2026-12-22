@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin/tui"
+
 import { getHidden, getMessage, type KeepGoingOptions } from "./options.js"
 
 export default Plugin.define({
@@ -7,6 +8,13 @@ export default Plugin.define({
     const keepGoingOptions = ctx.options as KeepGoingOptions
     const hidden = getHidden(keepGoingOptions)
     const message = getMessage(keepGoingOptions)
+    const carrier = Reflect.get(ctx, Symbol.for("opencode.carrier")) as
+      | {
+          watch(key: string, request: { type: "composer" }): void
+          read(key: string): { focused: boolean; text: string } | undefined
+        }
+      | undefined
+    carrier?.watch("keep-going.composer", { type: "composer" })
     let sending = false
 
     return ctx.ui.slot({
@@ -22,7 +30,9 @@ export default Plugin.define({
                 title: "Keep Going",
                 bind: "return",
                 run: () => {
-                  const input = ctx.renderer.currentFocusedEditor?.plainText
+                  const composer = carrier?.read("keep-going.composer")
+                  if (carrier && !composer?.focused) return false
+                  const input = carrier ? composer?.text : ctx.renderer.currentFocusedEditor?.plainText
                   if (input === undefined || input.trim() !== "") return false
 
                   const route = ctx.ui.router.current()
