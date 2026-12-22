@@ -1,4 +1,5 @@
 import { Command, Plugin } from "@opencode/plugin/gui"
+
 import { getHidden, getMessage, type KeepGoingOptions } from "./options.js"
 
 export default Plugin.define({

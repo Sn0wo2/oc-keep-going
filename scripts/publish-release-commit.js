@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process"
 import { appendFileSync } from "node:fs"
+
 import { run } from "./utils.js"
 
 function main() {
