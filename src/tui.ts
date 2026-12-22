@@ -8,6 +8,9 @@ export default Plugin.define({
     const keepGoingOptions = ctx.options as KeepGoingOptions
     const hidden = getHidden(keepGoingOptions)
     const message = getMessage(keepGoingOptions)
+    // Prime native watched reads: a first read inside the key handler has no snapshot yet.
+    void ctx.ui.model.current()
+    void ctx.ui.router.current()
     const carrier = Reflect.get(ctx, Symbol.for("opencode.carrier")) as
       | {
           watch(key: string, request: { type: "composer" }): void
