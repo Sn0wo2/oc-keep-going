@@ -1,23 +1,23 @@
 import { Plugin } from "@opencode/plugin/tui"
 
-import { getHidden, getMessage, type KeepGoingOptions } from "./options.js"
+import { getHidden, getMessage } from "./options.js"
 
 export default Plugin.define({
   id: "oc-keep-going",
   setup(ctx) {
-    const keepGoingOptions = ctx.options as KeepGoingOptions
-    const hidden = getHidden(keepGoingOptions)
-    const message = getMessage(keepGoingOptions)
+    const hidden = getHidden(ctx.options)
+    const message = getMessage(ctx.options)
     // Prime native watched reads: a first read inside the key handler has no snapshot yet.
     void ctx.ui.model.current()
     void ctx.ui.router.current()
+    const composerKey = "keep-going.composer"
     const carrier = Reflect.get(ctx, Symbol.for("opencode.carrier")) as
       | {
           watch(key: string, request: { type: "composer" }): void
           read(key: string): { focused: boolean; text: string } | undefined
         }
       | undefined
-    carrier?.watch("keep-going.composer", { type: "composer" })
+    carrier?.watch(composerKey, { type: "composer" })
     let sending = false
 
     return ctx.ui.slot({
@@ -33,10 +33,10 @@ export default Plugin.define({
                 title: "Keep Going",
                 bind: "return",
                 run: () => {
-                  const composer = carrier?.read("keep-going.composer")
+                  const composer = carrier?.read(composerKey)
                   if (carrier && !composer?.focused) return false
-                  const input = carrier ? composer?.text : ctx.renderer.currentFocusedEditor?.plainText
-                  if (input === undefined || input.trim() !== "") return false
+                  const text = carrier ? composer?.text : ctx.renderer.currentFocusedEditor?.plainText
+                  if (text === undefined || text.trim() !== "") return false
 
                   const route = ctx.ui.router.current()
                   if (route.type !== "session" || route.sessionID !== prompt.sessionID) return false
@@ -56,14 +56,14 @@ export default Plugin.define({
                           ...(model.variant !== undefined && { variant: model.variant }),
                         },
                       })
-                      const input = {
+                      const request = {
                         sessionID,
                         text: message,
                         metadata: { source: "oc-keep-going" },
                         resume: true,
                       }
-                      if (hidden) await ctx.client.session.synthetic(input)
-                      else await ctx.client.session.prompt(input)
+                      if (hidden) await ctx.client.session.synthetic(request)
+                      else await ctx.client.session.prompt(request)
                     } catch {
                       ctx.ui.toast.show({ variant: "error", message: "Could not continue the session." })
                     } finally {

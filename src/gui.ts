@@ -1,12 +1,11 @@
 import { Command, Plugin } from "@opencode/plugin/gui"
 
-import { getHidden, getMessage, type KeepGoingOptions } from "./options.js"
+import { getHidden, getMessage } from "./options.js"
 
 export default Plugin.define({
   setup(ctx) {
-    const keepGoingOptions = ctx.options as KeepGoingOptions
-    const hidden = getHidden(keepGoingOptions)
-    const message = getMessage(keepGoingOptions)
+    const hidden = getHidden(ctx.options)
+    const message = getMessage(ctx.options)
     let sending = false
 
     ctx.add(Command, {
@@ -23,7 +22,7 @@ export default Plugin.define({
         sending = true
         void (async () => {
           try {
-            const model = ctx.screen.current()?.composer.model()
+            const model = composer.model()
             if (!model) throw new Error("No model selected")
             await session.server.client.session.switchModel({
               sessionID: session.id,
@@ -33,9 +32,14 @@ export default Plugin.define({
                 ...(model.variant !== undefined && { variant: model.variant }),
               },
             })
-            const input = { sessionID: session.id, text: message, metadata: { source: "oc-keep-going" }, resume: true }
-            if (hidden) await session.server.client.session.synthetic(input)
-            else await session.server.client.session.prompt(input)
+            const request = {
+              sessionID: session.id,
+              text: message,
+              metadata: { source: "oc-keep-going" },
+              resume: true,
+            }
+            if (hidden) await session.server.client.session.synthetic(request)
+            else await session.server.client.session.prompt(request)
           } catch {
             ctx.toast.show({ variant: "error", title: "Could not continue the session." })
           } finally {
